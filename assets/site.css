@@ -112,6 +112,7 @@ p { margin: 0; }
 .badge { font-size: 11px; letter-spacing: .06em; padding: 2px 9px; border-radius: 999px; background: var(--rose-2); color: var(--rose-ink); }
 .meta { margin: 0; display: grid; gap: 10px; border-left: 1px solid var(--line); padding-left: 24px; font-size: 14px; }
 .meta div { display: grid; grid-template-columns: 4.5em 1fr; gap: 12px; }
+html[lang="en"] .meta div { grid-template-columns: 5.5em 1fr; }
 .meta dt { color: var(--muted); }
 .meta dd { margin: 0; min-width: 0; }
 .case-body { display: grid; grid-template-columns: 1.55fr 1fr; gap: 44px; align-items: start; }

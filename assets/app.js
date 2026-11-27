@@ -444,25 +444,11 @@
     $m('.mp-x').addEventListener('click', () => { au.pause(); mp.dataset.state = 'idle'; });
   }
 
-  /* ---------- 商业试稿 ---------- */
+  /* ---------- 过往项目 ---------- */
+  // 所有图片与视频已由 build_assets.py 统一铺好同一套斜排「© Lavinia」暗纹，画布仅负责渲染防右键另存，不再叠加第二层水印
   function drawMark(canvas, bmp) {
     canvas.width = bmp.width; canvas.height = bmp.height;
-    const g = canvas.getContext('2d');
-    g.drawImage(bmp, 0, 0);
-    const s = Math.max(12, bmp.width / 60);
-    g.font = `${s}px sans-serif`;
-    {
-      const t = T[lang].mark;
-      g.save();
-      g.fillStyle = 'rgba(255,255,255,.13)';
-      g.translate(bmp.width / 2, bmp.height / 2);
-      g.rotate(-0.38);
-      const w = g.measureText(t).width + s * 6;
-      for (let y = -bmp.height; y < bmp.height; y += s * 7) {
-        for (let x = -bmp.width - ((y / (s * 7)) % 2) * w / 2; x < bmp.width; x += w) g.fillText(t, x, y);
-      }
-      g.restore();
-    }
+    canvas.getContext('2d').drawImage(bmp, 0, 0);
   }
   function renderVault(out, groups) {
     groups.forEach((g) => {
