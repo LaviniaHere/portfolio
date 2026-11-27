@@ -259,6 +259,21 @@
     }), { threshold: 0.35 });
     $$('[data-track]', app).forEach((el) => sio.observe(el));
 
+    // 电影感轻量滚动渐显（已在首屏内的直接显示，不卡顿不弹跳）
+    const revEls = $$('.case-head, .case-body, .strip, .tile, .svc, .steps li', app);
+    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const rio = new IntersectionObserver((ents) => ents.forEach((en) => {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('in');
+        rio.unobserve(en.target);
+      }), { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
+      revEls.forEach((el) => {
+        if (el.getBoundingClientRect().top < innerHeight * 0.96) return;
+        el.classList.add('rev');
+        rio.observe(el);
+      });
+    }
+
     // B站播放器（点开时顺手把正在播的音乐或其它视频停掉，避免声音打架）
     $$('.video[data-bvid]', app).forEach((box) => $('.play', box).addEventListener('click', () => {
       pauseOthers(null);
