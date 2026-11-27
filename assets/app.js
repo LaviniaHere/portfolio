@@ -23,8 +23,8 @@
         lumina: ['LuminaOS 2.03 · 像素偶像桌面样机'], album: ['专辑《Things That Stay》封面'], sprite: ['粉蓝小精灵'],
       },
       gate: {
-        sub: 'AI 影像作品集<br>仅向受邀的面试官与合作方开放，请输入访问密码。', label: '访问密码', ph: '访问密码',
-        btn: '进入作品集', foot: '没有密码？请通过投递或合作渠道联系我获取。',
+        sub: 'AI 影像作品集<br>包含部分非公开商业项目，输入访问密码即可查看。', label: '访问密码', ph: '访问密码',
+        btn: '进入作品集', foot: '如需获取访问密码，欢迎通过求职或合作渠道联系我。',
       },
     },
     en: {
@@ -41,9 +41,9 @@
         lumina: ['LuminaOS 2.03 · pixel idol desktop prototype'], album: ['Things That Stay album cover'], sprite: ['Pink & Blue Sprites'],
       },
       gate: {
-        sub: 'AI film portfolio<br>Open to invited interviewers and collaborators. Please enter the access password.',
+        sub: 'AI Film Portfolio<br>Includes non-public commercial projects. Please enter the password to view.',
         label: 'Access password', ph: 'Access password', btn: 'Enter portfolio',
-        foot: "Don't have a password? Please ask me through the channel where we're in touch.",
+        foot: "Need a password? Feel free to reach out through the channel where we're in touch.",
       },
     },
   };
