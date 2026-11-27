@@ -285,6 +285,53 @@
       }, 1200);
     }
 
+    // 首屏封面渐变联播（4 张无水印代表作自动轮播 + 左右键/圆点切换 + 介绍文字渐变）
+    if (window._lvHeroTimer) { clearInterval(window._lvHeroTimer); window._lvHeroTimer = null; }
+    const hs = $('.hero-slider', app);
+    if (hs) {
+      const imgs = $$('.hs-img', hs);
+      const dots = $$('.hs-dots button', hs);
+      const capEl = $('.hs-cap', hs);
+      let hi = 0, capTimer = null;
+      // 立即预解密全部 4 张封面图，确保第一次轮播就丝滑渐变不白屏
+      imgs.forEach((im) => { url(im.dataset.src).then((u) => { im.src = u; }).catch(() => {}); });
+      const go = (nextIdx) => {
+        const ni = (nextIdx + imgs.length) % imgs.length;
+        if (ni === hi) return;
+        imgs[hi].classList.remove('active');
+        dots[hi].classList.remove('active');
+        dots[hi].setAttribute('aria-selected', 'false');
+        hi = ni;
+        imgs[hi].classList.add('active');
+        dots[hi].classList.add('active');
+        dots[hi].setAttribute('aria-selected', 'true');
+        if (capEl) {
+          clearTimeout(capTimer);
+          capEl.classList.add('fading');
+          capTimer = setTimeout(() => {
+            capEl.textContent = imgs[hi].dataset.cap || imgs[hi].alt || '';
+            capEl.classList.remove('fading');
+          }, 220);
+        }
+      };
+      const start = () => {
+        if (window._lvHeroTimer) clearInterval(window._lvHeroTimer);
+        window._lvHeroTimer = setInterval(() => go(hi + 1), 4500);
+      };
+      const stop = () => { if (window._lvHeroTimer) { clearInterval(window._lvHeroTimer); window._lvHeroTimer = null; } };
+      $('.hs-prev', hs).addEventListener('click', (e) => { e.stopPropagation(); go(hi - 1); start(); });
+      $('.hs-next', hs).addEventListener('click', (e) => { e.stopPropagation(); go(hi + 1); start(); });
+      dots.forEach((d, i) => d.addEventListener('click', () => { go(i); start(); }));
+      hs.addEventListener('mouseenter', stop);
+      hs.addEventListener('mouseleave', start);
+      const stage = $('.hero-stage', hs);
+      stage.style.cursor = 'zoom-in';
+      stage.addEventListener('click', () => {
+        openLB(imgs.map((im) => ({ path: im.dataset.src, caption: im.dataset.cap || im.alt })), hi);
+      });
+      start();
+    }
+
     // 大图：过程条带、案例主图、更多作品
     $$('.strip', app).forEach((strip) => {
       const lis = $$('li', strip);
@@ -295,7 +342,7 @@
         li.addEventListener('keydown', (e) => { if (e.key === 'Enter') openLB(items, i); });
       });
     });
-    $$('.case-body > .ph, .hero-media .ph', app).forEach((ph) => {
+    $$('.case-body > .ph', app).forEach((ph) => {
       ph.style.cursor = 'zoom-in';
       ph.addEventListener('click', () => openLB([{ path: $('img', ph).dataset.src, caption: $('img', ph).alt }]));
     });
