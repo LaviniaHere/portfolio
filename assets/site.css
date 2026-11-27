@@ -129,7 +129,7 @@ p { margin: 0; }
 .play:focus-visible span { outline: 2px solid #fff; outline-offset: 3px; }
 
 /* 过程条带 */
-.strip { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2fr); gap: 14px; align-items: end; }
+.strip { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2fr); gap: 14px; align-items: start; }
 .strip.four, .strip.boards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .strip.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .strip li { display: grid; gap: 8px; min-width: 0; cursor: zoom-in; }
@@ -207,7 +207,8 @@ a.tile:hover .ph img { transform: scale(1.03); }
 .vg-item.v .frame { aspect-ratio: 16/9; cursor: default; }
 .vg-item canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
 .vg-item video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-.vg-item .frame.loading::before { content: "解密中…"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--night-muted); font-size: 13px; }
+.vg-item .frame.loading::before { content: "加载中…"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--night-muted); font-size: 13px; }
+html[lang="en"] .vg-item .frame.loading::before { content: "Loading…"; }
 .vg-item span { font-size: 13px; color: var(--night-muted); }
 .vault-tools { margin-top: 40px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--night-muted); }
 .vault-tools .btn { background: transparent; color: var(--night-ink); border-color: var(--night-line); }
@@ -217,6 +218,7 @@ a.tile:hover .ph img { transform: scale(1.03); }
 .contact h2 { font-family: var(--f-cn); font-size: clamp(34px, 5vw, 60px); letter-spacing: .04em; margin-top: 8px; }
 .contact-list { margin: 40px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; max-width: 860px; }
 .contact-list div { display: grid; grid-template-columns: 5em 1fr; gap: 12px; padding: 18px 0; border-top: 1px solid var(--line); font-size: 15.5px; }
+html[lang="en"] .contact-list div { grid-template-columns: 8em 1fr; }
 .contact-list dt { color: var(--muted); }
 .contact-list dd { margin: 0; min-width: 0; word-break: break-all; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sel { user-select: all; }

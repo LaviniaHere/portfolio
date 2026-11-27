@@ -12,10 +12,10 @@
     zh: {
       https: '请用 https 地址打开本页。', checking: '正在验证…', wrong: '密码不对，请再试一次。',
       expired: '这个访问密码已过期，如需查看请联系我获取新密码。',
-      fail: '加载失败，请检查网络后重试。', loading: '加载中…', decrypting: '解密中…', loadPlay: '加载并播放',
+      fail: '加载失败，请检查网络后重试。', loading: '加载中…', decrypting: '加载中…', loadPlay: '加载并播放',
       copied: '已复制', selectCopy: '已选中，按 Ctrl+C', copy: '复制', player: '视频播放器',
       fab: '随机听一首', fabAria: '随机播放一首我的歌', nowPlaying: '正在播放', close: '收起播放器',
-      play: '播放', pause: '暂停', next: '换一首', mark: '仅供作品展示',
+      play: '播放', pause: '暂停', next: '换一首', mark: 'Lavinia · 仅供作品展示',
       g: {
         y2k: ['Y2K 复古少女卧室 · 房间全景 Cycles 渲染', '复古 CRT 书桌与夜景窗主视角', '书桌正面：透明 CD 机与键鼠细节', '门口反打：衣柜、全身镜与照片墙', '床头星灯与毛绒泰迪熊近景'],
         echo: ['STARLINE ECHO · 横版主视觉海报 A', 'STARLINE ECHO · 横版舱体海报 B', 'STARLINE ECHO · 竖版主海报 A', 'STARLINE ECHO · 竖版液态金属海报 B', 'STARLINE ECHO · 全系列版式总览'],
@@ -30,10 +30,10 @@
     en: {
       https: 'Please open this page over https.', checking: 'Checking…', wrong: "That password didn't work. Please try again.",
       expired: 'This access password has expired. Please reach out for a new one.',
-      fail: "Couldn't load. Please check your connection and try again.", loading: 'Loading…', decrypting: 'Decrypting…',
+      fail: "Couldn't load. Please check your connection and try again.", loading: 'Loading…', decrypting: 'Loading…',
       loadPlay: 'Load & play', copied: 'Copied', selectCopy: 'Selected, press Ctrl+C', copy: 'Copy', player: 'Video player',
       fab: 'Play a song', fabAria: 'Play a random song of mine', nowPlaying: 'Now playing', close: 'Close player',
-      play: 'Play', pause: 'Pause', next: 'Next song', mark: 'For portfolio review only',
+      play: 'Play', pause: 'Pause', next: 'Next song', mark: 'Lavinia · For portfolio review only',
       g: {
         y2k: ['Y2K Retro Bedroom · Full room Cycles render', 'Retro CRT desk & night window hero view', 'Desk front: clear CD player & custom peripherals', 'Reverse angle: wardrobe, mirror & photo wall', 'Bedside star lights & plush teddy close-up'],
         echo: ['STARLINE ECHO · Horizontal key visual A', 'STARLINE ECHO · Horizontal cabin visual B', 'STARLINE ECHO · Vertical poster A', 'STARLINE ECHO · Vertical liquid-metal poster B', 'STARLINE ECHO · Full series layout sheet'],
@@ -463,8 +463,6 @@
       }
       g.restore();
     }
-    g.fillStyle = 'rgba(255,255,255,.6)';
-    g.fillText(`© Lavinia · ${T[lang].mark} · ${new Date().toISOString().slice(0, 10)}`, s, bmp.height - s);
   }
   function renderVault(out, groups) {
     groups.forEach((g) => {
