@@ -11,12 +11,15 @@
   const T = {
     zh: {
       https: '请用 https 地址打开本页。', checking: '正在验证…', wrong: '密码不对，请再试一次。',
+      expired: '这个访问密码已过期，如需查看请联系我获取新密码。',
       fail: '加载失败，请检查网络后重试。', loading: '加载中…', decrypting: '解密中…', loadPlay: '加载并播放',
       copied: '已复制', selectCopy: '已选中，按 Ctrl+C', copy: '复制', player: '视频播放器',
       fab: '随机听一首', fabAria: '随机播放一首我的歌', nowPlaying: '正在播放', close: '收起播放器',
       play: '播放', pause: '暂停', next: '换一首', mark: '仅供作品展示',
       g: {
-        echo: ['STARLINE ECHO 主视觉', '海报', '系列排版'], snow: ['月下雪兔 · 全配列', '雪兔元素', '空格键方案'],
+        y2k: ['Y2K 复古少女卧室 · 房间全景 Cycles 渲染', '复古 CRT 书桌与夜景窗主视角', '书桌正面：透明 CD 机与键鼠细节', '门口反打：衣柜、全身镜与照片墙', '床头星灯与毛绒泰迪熊近景'],
+        echo: ['STARLINE ECHO · 横版主视觉海报 A', 'STARLINE ECHO · 横版舱体海报 B', 'STARLINE ECHO · 竖版主海报 A', 'STARLINE ECHO · 竖版液态金属海报 B', 'STARLINE ECHO · 全系列版式总览'],
+        snow: ['月下雪兔 · 全配列总览', '雪兔个性键元素', '8 种空格键方案'],
         lumina: ['LuminaOS 2.03 · 像素偶像桌面样机'], album: ['专辑《Things That Stay》封面'], sprite: ['粉蓝小精灵'],
       },
       gate: {
@@ -26,12 +29,15 @@
     },
     en: {
       https: 'Please open this page over https.', checking: 'Checking…', wrong: "That password didn't work. Please try again.",
+      expired: 'This access password has expired. Please reach out for a new one.',
       fail: "Couldn't load. Please check your connection and try again.", loading: 'Loading…', decrypting: 'Decrypting…',
       loadPlay: 'Load & play', copied: 'Copied', selectCopy: 'Selected, press Ctrl+C', copy: 'Copy', player: 'Video player',
       fab: 'Play a song', fabAria: 'Play a random song of mine', nowPlaying: 'Now playing', close: 'Close player',
       play: 'Play', pause: 'Pause', next: 'Next song', mark: 'For portfolio review only',
       g: {
-        echo: ['STARLINE ECHO key visual', 'Poster', 'Series layout'], snow: ['Snow Rabbit · full set', 'Snow-rabbit motifs', 'Spacebar options'],
+        y2k: ['Y2K Retro Bedroom · Full room Cycles render', 'Retro CRT desk & night window hero view', 'Desk front: clear CD player & custom peripherals', 'Reverse angle: wardrobe, mirror & photo wall', 'Bedside star lights & plush teddy close-up'],
+        echo: ['STARLINE ECHO · Horizontal key visual A', 'STARLINE ECHO · Horizontal cabin visual B', 'STARLINE ECHO · Vertical poster A', 'STARLINE ECHO · Vertical liquid-metal poster B', 'STARLINE ECHO · Full series layout sheet'],
+        snow: ['Snow Rabbit · full keycap set', 'Snow-rabbit novelty keys', '8 spacebar options'],
         lumina: ['LuminaOS 2.03 · pixel idol desktop prototype'], album: ['Things That Stay album cover'], sprite: ['Pink & Blue Sprites'],
       },
       gate: {
@@ -120,11 +126,29 @@
   addEventListener('pagehide', report);
 
   /* ---------- 解密 ---------- */
+  // 支持多密码钥匙槽（带到期时间）与旧版单盐格式
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   async function deriveKey(pw) {
     const meta = await (await fetch('data/meta.json', { cache: 'no-store' })).json();
-    const salt = Uint8Array.from(atob(meta.salt), (c) => c.charCodeAt(0));
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: meta.iter, hash: 'SHA-256' }, base,
+    if (Array.isArray(meta.slots)) {
+      let expired = false;
+      for (const s of meta.slots) {
+        const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(s.salt), iterations: meta.iter, hash: 'SHA-256' }, base,
+          { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        const w = b64(s.key);
+        let raw;
+        try { raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: w.slice(0, 12) }, k, w.slice(12))); }
+        catch { continue; }
+        const exp = Number(new DataView(raw.buffer).getBigUint64(32));
+        if (exp && Date.now() > exp) { expired = true; continue; }
+        return crypto.subtle.importKey('raw', raw.slice(0, 32), 'AES-GCM', false, ['decrypt']);
+      }
+      const e = new Error(expired ? 'expired' : 'wrong');
+      e.name = expired ? 'Expired' : 'OperationError';
+      throw e;
+    }
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(meta.salt), iterations: meta.iter, hash: 'SHA-256' }, base,
       { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   }
   async function dec(id) {
@@ -209,6 +233,8 @@
     // 导航
     const nav = $('.nav', app);
     const onScroll = () => nav.classList.toggle('scrolled', scrollY > 8);
+    if (window._lvScroll) removeEventListener('scroll', window._lvScroll);
+    window._lvScroll = onScroll;
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
     $('#relock', app).addEventListener('click', () => {
       try { sessionStorage.removeItem('lv-pw'); } catch {}
@@ -223,8 +249,9 @@
     }), { threshold: 0.35 });
     $$('[data-track]', app).forEach((el) => sio.observe(el));
 
-    // B站播放器（IVORA）
+    // B站播放器（点开时顺手把正在播的音乐或其它视频停掉，避免声音打架）
     $$('.video[data-bvid]', app).forEach((box) => $('.play', box).addEventListener('click', () => {
+      pauseOthers(null);
       track('播放视频', { 视频: (box.dataset.name || box.dataset.bvid) + '（B站）' });
       const f = document.createElement('iframe');
       f.src = `https://player.bilibili.com/player.html?bvid=${box.dataset.bvid}&autoplay=1&high_quality=1&danmaku=0`;
@@ -273,7 +300,9 @@
       ph.addEventListener('click', () => openLB([{ path: $('img', ph).dataset.src, caption: $('img', ph).alt }]));
     });
     const G = {
-      echo: ['echo-1', 'echo-2', 'echo-3'], snow: ['snow-full', 'snow-stick', 'snow-space'],
+      y2k: ['y2k-wide', 'y2k-hero', 'y2k-desk', 'y2k-rev', 'y2k-plush'],
+      echo: ['echo-1', 'echo-2', 'echo-3', 'echo-4', 'echo-5'],
+      snow: ['snow-full', 'snow-stick', 'snow-space'],
       lumina: ['lumina'], album: ['album'], sprite: ['sprite'],
     };
     $$('[data-gallery]', app).forEach((a) => a.addEventListener('click', (e) => {
@@ -475,9 +504,21 @@
         } else {
           const b = document.createElement('button');
           b.className = 'play';
-          b.innerHTML = `<span>${t('loadPlay')}</span>`;
+          b.innerHTML = `<img alt=""><span>${t('loadPlay')}</span>`;
           frame.append(b);
+          if (it.posterId) {
+            const pio = new IntersectionObserver(([en]) => {
+              if (!en.isIntersecting) return;
+              pio.disconnect();
+              dec(it.posterId).then((buf) => {
+                const im = $('img', b);
+                if (im) im.src = URL.createObjectURL(new Blob([buf], { type: 'image/webp' }));
+              }).catch(() => {});
+            }, { rootMargin: '600px 0px' });
+            pio.observe(frame);
+          }
           b.addEventListener('click', async () => {
+            track('播放视频', { 视频: g.group + ' · ' + it.caption });
             $('span', b).textContent = t('decrypting');
             const u = URL.createObjectURL(new Blob([await dec(it.id)], { type: it.mime }));
             const v = document.createElement('video');
@@ -513,9 +554,10 @@
       track('解锁');
     } catch (err) {
       key = null; man = null;
-      const wrong = err && err.name === 'OperationError';
-      msg.textContent = wrong ? t('wrong') : t('fail');
-      if (wrong) { track('密码错误'); try { sessionStorage.removeItem('lv-pw'); } catch {} }
+      const expired = err && err.name === 'Expired';
+      const wrong = expired || (err && err.name === 'OperationError');
+      msg.textContent = expired ? t('expired') : wrong ? t('wrong') : t('fail');
+      if (wrong) { track(expired ? '密码已过期' : '密码错误'); try { sessionStorage.removeItem('lv-pw'); } catch {} }
     } finally { btn.disabled = false; }
   });
 

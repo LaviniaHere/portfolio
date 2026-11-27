@@ -130,11 +130,13 @@ p { margin: 0; }
 
 /* 过程条带 */
 .strip { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2fr); gap: 14px; align-items: end; }
-.strip.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.strip.four, .strip.boards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .strip.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .strip li { display: grid; gap: 8px; min-width: 0; cursor: zoom-in; }
 .strip span { font-size: 12.5px; color: var(--muted); }
 .strip .ph { border-radius: 3px; aspect-ratio: 1; }
+.strip.boards .ph { aspect-ratio: 16 / 9; background: #F8EEF2; }
+.strip.boards .ph.fit img { object-fit: contain; }
 .strip .wide .ph { aspect-ratio: 2 / 1; }
 .facts { list-style: none; margin: 44px 0 0; padding: 26px 0 0; display: flex; gap: 56px; flex-wrap: wrap; border-top: 1px solid var(--night-line); font-size: 14px; color: var(--night-muted); }
 .facts b { font-family: var(--f-latin); font-size: 42px; font-weight: 500; color: var(--night-ink); margin-right: 10px; vertical-align: -4px; }
@@ -148,6 +150,7 @@ p { margin: 0; }
 .tile .ph img { transition: transform .5s ease; }
 .tile .video video { object-fit: cover; }
 a.tile:hover .ph img { transform: scale(1.03); }
+.set-tag { position: absolute; top: 10px; right: 10px; z-index: 2; font-style: normal; font-size: 12px; line-height: 1; padding: 6px 10px; border-radius: 999px; background: rgba(25, 22, 27, .66); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); pointer-events: none; letter-spacing: .03em; }
 .t-type { font-size: 12.5px; letter-spacing: .08em; color: var(--rose); }
 .tile h4 { font-family: var(--f-cn); font-size: 21px; letter-spacing: .03em; }
 .t-d { font-size: 14px; color: var(--ink-2); }
@@ -181,7 +184,7 @@ a.tile:hover .ph img { transform: scale(1.03); }
 .exp .co { font-size: 13px; color: var(--muted); margin-top: 6px; }
 
 /* 商业试稿 */
-.vault-band { background: var(--night); color: var(--night-ink); margin-top: 112px; padding-bottom: 104px; }
+.vault-band { background: var(--night); color: var(--night-ink); margin-top: 0; padding-bottom: 104px; }
 .vault-band .sec-sub { color: var(--night-muted); }
 .vault-band .kicker { color: #E3A6B7; }
 .lock { max-width: 520px; padding: 28px; border: 1px solid var(--night-line); border-radius: 8px; background: var(--night-2); display: grid; gap: 12px; }
@@ -204,7 +207,6 @@ a.tile:hover .ph img { transform: scale(1.03); }
 .vg-item.v .frame { aspect-ratio: 16/9; cursor: default; }
 .vg-item canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
 .vg-item video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-.vg-item .frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='160'%3E%3Ctext x='10' y='90' transform='rotate(-20 130 80)' fill='white' fill-opacity='.1' font-size='15' font-family='sans-serif'%3ELavinia · 仅供审阅%3C/text%3E%3C/svg%3E"); }
 .vg-item .frame.loading::before { content: "解密中…"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--night-muted); font-size: 13px; }
 .vg-item span { font-size: 13px; color: var(--night-muted); }
 .vault-tools { margin-top: 40px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--night-muted); }
@@ -311,7 +313,7 @@ a.tile:hover .ph img { transform: scale(1.03); }
   .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 48px; }
   .case-head, .case-body { grid-template-columns: 1fr; gap: 28px; }
   .meta { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 18px; }
-  .strip, .strip.five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .strip, .strip.five, .strip.boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .strip .wide { grid-column: span 2; }
   .strip.four li:last-child, .strip.five li:last-child { grid-column: span 2; }
   .strip.four li:last-child .ph, .strip.five li:last-child .ph { aspect-ratio: 2 / 1; }
