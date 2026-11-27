@@ -185,7 +185,8 @@
   async function show() {
     const it = list[idx];
     stage.replaceChildren();
-    cap.textContent = it.caption || '';
+    const prefix = list.length > 1 ? `${idx + 1} / ${list.length}` : '';
+    cap.textContent = prefix && it.caption ? `${prefix} · ${it.caption}` : (it.caption || prefix);
     $('#lb-prev').hidden = $('#lb-next').hidden = list.length < 2;
     if (it.bitmap) {
       const c = document.createElement('canvas');
@@ -213,6 +214,15 @@
   $('#lb-prev').addEventListener('click', () => step(-1));
   $('#lb-next').addEventListener('click', () => step(1));
   lb.addEventListener('click', (e) => { if (e.target === lb || e.target === stage) closeLB(); });
+  // 手机端左右滑动切图
+  let lbTouchX = null;
+  lb.addEventListener('touchstart', (e) => { if (e.touches.length === 1) lbTouchX = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', (e) => {
+    if (lbTouchX == null || list.length < 2) return;
+    const dx = e.changedTouches[0].clientX - lbTouchX;
+    lbTouchX = null;
+    if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
   document.addEventListener('keydown', (e) => {
     if (lb.hidden) return;
     if (e.key === 'Escape') closeLB();
@@ -326,7 +336,20 @@
       hs.addEventListener('mouseleave', start);
       const stage = $('.hero-stage', hs);
       stage.style.cursor = 'zoom-in';
+      // 手机端左右滑动切封面
+      let hsTouchX = null, hsSwiped = false;
+      stage.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) { hsTouchX = e.touches[0].clientX; hsSwiped = false; stop(); }
+      }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        if (hsTouchX == null) return;
+        const dx = e.changedTouches[0].clientX - hsTouchX;
+        hsTouchX = null;
+        if (Math.abs(dx) > 36) { hsSwiped = true; go(hi + (dx < 0 ? 1 : -1)); }
+        start();
+      }, { passive: true });
       stage.addEventListener('click', () => {
+        if (hsSwiped) { hsSwiped = false; return; }
         openLB(imgs.map((im) => ({ path: im.dataset.src, caption: im.dataset.cap || im.alt })), hi);
       });
       start();
