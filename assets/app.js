@@ -10,10 +10,10 @@
   // 记在本机（localStorage），下次打开还是上次选的；网址加 ?lang=en 可以直接打开英文版。
   const T = {
     zh: {
-      https: '请用 https 地址打开本页。', checking: '正在验证…', opening: '正在打开作品集…', wrong: '密码不对，请再试一次。',
+      https: '请用 https 地址打开本页。', checking: '正在验证…', opening: '正在打开作品集…', wrong: '密码不对或已失效，请检查后再试一次。',
       expired: '这个访问密码已过期，如需查看请联系我获取新密码。',
-      linkExpired: '这个专属访问链接已过期，如需查看请联系我获取新链接。',
-      linkInvalid: '这个专属访问链接已失效，如需查看请联系我获取新链接。',
+      linkExpired: '这个访问链接已过期或已失效，如需查看请联系我获取新链接。',
+      linkInvalid: '这个访问链接已过期或已失效，如需查看请联系我获取新链接。',
       fail: '加载失败，请检查网络后重试。', loading: '加载中…', decrypting: '加载中…', loadPlay: '加载并播放',
       copied: '已复制', selectCopy: '已选中，按 Ctrl+C', copy: '复制', player: '视频播放器',
       fab: '随机听一首', fabAria: '随机播放一首我的歌', nowPlaying: '正在播放', close: '收起播放器',
@@ -30,10 +30,10 @@
       },
     },
     en: {
-      https: 'Please open this page over https.', checking: 'Checking…', opening: 'Opening portfolio…', wrong: "That password didn't work. Please try again.",
+      https: 'Please open this page over https.', checking: 'Checking…', opening: 'Opening portfolio…', wrong: "That password didn't work or is no longer active. Please try again.",
       expired: 'This access password has expired. Please reach out for a new one.',
-      linkExpired: 'This access link has expired. Please reach out for a new link.',
-      linkInvalid: 'This access link is no longer valid. Please reach out for a new link.',
+      linkExpired: 'This access link has expired or is no longer active. Please reach out for a new link.',
+      linkInvalid: 'This access link has expired or is no longer active. Please reach out for a new link.',
       fail: "Couldn't load. Please check your connection and try again.", loading: 'Loading…', decrypting: 'Loading…',
       loadPlay: 'Load & play', copied: 'Copied', selectCopy: 'Selected, press Ctrl+C', copy: 'Copy', player: 'Video player',
       fab: 'Play a song', fabAria: 'Play a random song of mine', nowPlaying: 'Now playing', close: 'Close player',
@@ -621,7 +621,7 @@
       document.body.classList.add('open');
       if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
       // 同一个标签页里刷新不用重新输密码，关掉标签页就失效
-      try { sessionStorage.setItem('lv-pw', pw); } catch {}
+      try { sessionStorage.setItem('lv-pw', pw); sessionStorage.setItem('lv-link', fromLink ? '1' : ''); } catch {}
       unlocked = true; shownAt = performance.now();
       track(fromLink ? '专属链接直达' : '解锁');
     } catch (err) {
@@ -631,7 +631,7 @@
       msg.textContent = fromLink
         ? (expired ? t('linkExpired') : wrong ? t('linkInvalid') : t('fail'))
         : (expired ? t('expired') : wrong ? t('wrong') : t('fail'));
-      if (wrong) { track(expired ? '密码已过期' : '密码错误'); try { sessionStorage.removeItem('lv-pw'); } catch {} }
+      if (wrong) { track(expired ? '密码已过期' : '密码错误'); try { sessionStorage.removeItem('lv-pw'); sessionStorage.removeItem('lv-link'); } catch {} }
     } finally { btn.disabled = false; }
   }
   form.addEventListener('submit', (e) => {
@@ -648,10 +648,11 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch {}
     unlockWith(linkPw, true);
   } else {
-    // 2) 刚才在这个标签页解锁过，就自动进入
+    // 2) 刚才在这个标签页解锁过，就自动进入（若原本来自专属链接，失效时仍按链接失效提示）
     try {
       const saved = sessionStorage.getItem('lv-pw');
-      if (saved) unlockWith(saved, false);
+      const wasLink = sessionStorage.getItem('lv-link') === '1' || Boolean(who);
+      if (saved) unlockWith(saved, wasLink);
     } catch {}
   }
 })();
