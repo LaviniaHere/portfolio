@@ -102,9 +102,6 @@ img[data-src]:not(.hs-img) { transition: opacity .35s ease; }
 .case-soft2 { background: var(--paper); }
 .case .case-type::before { content: counter(case, decimal-leading-zero); font-family: var(--f-latin); font-style: italic; font-size: 20px; line-height: 1; letter-spacing: 0; color: var(--rose); padding-right: 10px; border-right: 1px solid var(--line); }
 .case-dark .case-type::before { color: #E3A6B7; border-right-color: var(--night-line); }
-.case-lead .case-body { grid-template-columns: 1fr; gap: 32px; }
-.case-lead .video { border-radius: 10px; box-shadow: 0 26px 68px -22px rgba(68, 36, 52, .22); }
-.case-lead .case-text { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding-top: 4px; }
 
 /* 原创音乐 */
 .music { display: grid; grid-template-columns: minmax(0, 300px) 1fr; gap: 48px; align-items: start; }
@@ -364,8 +361,7 @@ html[lang="en"] .vg-head h3 { font-size: 29px; line-height: 1.2; }
 /* 窄屏 */
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; gap: 40px; padding-top: 48px; }
-  .case-head, .case-body, .case-lead .case-text { grid-template-columns: 1fr; gap: 28px; }
-  .case-lead .case-text { gap: 16px; }
+  .case-head, .case-body { grid-template-columns: 1fr; gap: 28px; }
   .meta { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 18px; }
   .strip, .strip.four, .strip.five, .strip.boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .strip .wide { grid-column: span 2; }
