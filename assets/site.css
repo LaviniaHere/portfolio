@@ -103,13 +103,19 @@ img[data-src]:not(.hs-img) { transition: opacity .35s ease; }
 .case .case-type::before { content: counter(case, decimal-leading-zero); font-family: var(--f-latin); font-style: italic; font-size: 20px; line-height: 1; letter-spacing: 0; color: var(--rose); padding-right: 10px; border-right: 1px solid var(--line); }
 .case-dark .case-type::before { color: #E3A6B7; border-right-color: var(--night-line); }
 
-/* 原创音乐 */
-.music { display: grid; grid-template-columns: minmax(0, 300px) 1fr; gap: 48px; align-items: start; }
-.album .ph { border-radius: 4px; box-shadow: 0 18px 40px rgba(60, 30, 45, .14); }
+/* 原创音乐（保留黑胶旋转 + 播放行高亮，去掉外框保持透气） */
+.music { display: grid; grid-template-columns: minmax(0, 310px) 1fr; gap: 52px; align-items: start; }
+.album { position: relative; }
+.album .ph { position: relative; z-index: 2; border-radius: 6px; box-shadow: 0 18px 40px -10px rgba(60, 30, 45, .2); width: 84%; }
+.album::after { content: ""; position: absolute; top: 6%; right: 2%; width: 74%; aspect-ratio: 1; border-radius: 50%; z-index: 1; background: radial-gradient(circle at center, var(--rose-2) 0 14%, #2B2328 14.5% 18%, #1C161A 18.5% 32%, #282026 33% 34%, #1A1418 35% 55%, #272025 56% 57%, #181317 58% 100%); box-shadow: 0 14px 32px -12px rgba(25, 16, 22, .45); transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
+.music.is-playing .album::after { animation: vinylSpin 9s linear infinite; }
+@keyframes vinylSpin { from { transform: translateX(10px) rotate(0deg); } to { transform: translateX(10px) rotate(360deg); } }
 .album-t { font-family: var(--f-latin); font-style: italic; font-size: 28px; margin-top: 18px; }
 .album-d { font-size: 13px; color: var(--muted); }
 .tracks { list-style: none; margin: 0; padding: 0; counter-reset: t; }
-.track { counter-increment: t; display: grid; grid-template-columns: 44px 1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.track { counter-increment: t; display: grid; grid-template-columns: 44px 1fr auto; gap: 16px; align-items: center; padding: 14px 12px; border-top: 1px solid var(--line); border-radius: 10px; transition: background .25s ease; }
+.track:hover { background: rgba(181, 105, 126, .04); }
+.track.playing { background: rgba(181, 105, 126, .1); }
 .track:last-child { border-bottom: 1px solid var(--line); }
 .tp { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--ink); background: var(--card); cursor: pointer; display: grid; place-items: center; padding: 0; }
 .tp::before { content: ""; width: 0; height: 0; border-left: 11px solid var(--ink); border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px; }

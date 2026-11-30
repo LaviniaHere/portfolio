@@ -289,7 +289,8 @@
     }));
     // 自己的加密视频：点了才解密
     $$('.video[data-video]', app).forEach((box) => $('.play', box).addEventListener('click', async () => {
-      track('播放视频', { 视频: box.dataset.video.replace('media/', '') });
+      pauseOthers(null);
+      track('播放视频', { 视频: box.dataset.name || box.dataset.video.replace('media/', '') });
       const sp = $('.play span', box); sp.textContent = t('loading');
       const v = document.createElement('video');
       Object.assign(v, { controls: true, autoplay: true, playsInline: true, disablePictureInPicture: true });
@@ -301,17 +302,16 @@
     // 原创音乐：一个播放器同时管「音乐区的试听」和「角落的随机播放 + 浮动歌词」
     initPlayer(app);
 
-    // 后台预加载：解锁后先把视频和试听悄悄下好、解好，点播放时就能马上放。
-    // 一个接一个地下，不跟图片抢网速；手机开了「省流量」就不预加载。
+    // 后台预加载：先下试听音频，再按顺序悄悄预载前两支代表作；手机开了「省流量」就不预加载。
     const saveData = navigator.connection && navigator.connection.saveData;
     if (!saveData) {
       const media = [
-        ...$$('.video[data-video]', app).map((b) => b.dataset.video),
         ...$$('.track[data-audio]', app).map((l) => l.dataset.audio),
+        ...$$('.video[data-video]', app).slice(0, 2).map((b) => b.dataset.video),
       ];
       setTimeout(async () => {
         for (const p of media) { try { await url(p); } catch {} }
-      }, 1200);
+      }, 1500);
     }
 
     // 首屏封面渐变联播（4 张无水印代表作自动轮播 + 左右键/圆点切换 + 介绍文字渐变）
@@ -467,12 +467,14 @@
         sub.classList.remove('tr');
       }
     }
+    const musicBox = $('.music', app);
     function sync() {
       list.forEach((s) => {
         s.li.classList.toggle('playing', s === cur && !au.paused);
         if (s !== cur) { $('.bar i', s.li).style.width = '0'; $('time', s.li).textContent = s.total; }
       });
       mp.classList.toggle('paused', au.paused);
+      if (musicBox) musicBox.classList.toggle('is-playing', !au.paused);
       $m('.mp-pp').setAttribute('aria-label', au.paused ? t('play') : t('pause'));
     }
     async function play(s, how) {
