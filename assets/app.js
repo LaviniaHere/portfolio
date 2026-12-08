@@ -80,6 +80,8 @@
     const y = scrollY;
     songs.forEach((a) => a.pause());
     songs.clear();
+    hlsSet.forEach((h) => { try { h.destroy(); } catch {} });
+    hlsSet.clear();
     $$('.mp').forEach((m) => m.remove());
     const app = $('#app');
     app.innerHTML = await pageHTML(lang);
@@ -194,11 +196,65 @@
   document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); });
   // 同一时间只放一个：视频和试听互相暂停
   const songs = new Set();
+  const hlsSet = new Set();
   const pauseOthers = (keep) => {
     $$('video').forEach((v) => { if (v !== keep) v.pause(); });
     songs.forEach((a) => { if (a !== keep) a.pause(); });
   };
   document.addEventListener('play', (e) => pauseOthers(e.target), true);
+
+  // 加密视频播放器：优先使用 3 秒 AES-128 HLS 分片边下边播（1-2 秒开播），兼容桌面/安卓/iOS Safari
+  async function mountVideo(box, entry, onProgress) {
+    const v = document.createElement('video');
+    Object.assign(v, { controls: true, autoplay: true, playsInline: true, disablePictureInPicture: true });
+    v.setAttribute('controlslist', 'nodownload noplaybackrate');
+    if (entry && entry.hls && Array.isArray(entry.segs) && entry.segs.length) {
+      const target = Math.max(1, Math.ceil(Math.max(...entry.segs.map((s) => s.dur || 3))));
+      const buildM3u8 = (keyUri) => {
+        const lines = [
+          '#EXTM3U', '#EXT-X-VERSION:3',
+          `#EXT-X-TARGETDURATION:${target}`,
+          '#EXT-X-MEDIA-SEQUENCE:0',
+          '#EXT-X-PLAYLIST-TYPE:VOD',
+          `#EXT-X-KEY:METHOD=AES-128,URI="${keyUri}",IV=0x${entry.iv}`,
+        ];
+        for (const s of entry.segs) {
+          lines.push(`#EXTINF:${Number(s.dur || 3).toFixed(3)},`, new URL(`data/${s.id}.bin`, location.href).href);
+        }
+        lines.push('#EXT-X-ENDLIST');
+        return lines.join('\n');
+      };
+      if (window.Hls && window.Hls.isSupported()) {
+        const keyUrl = URL.createObjectURL(new Blob([b64(entry.key)], { type: 'application/octet-stream' }));
+        const m3u8Url = URL.createObjectURL(new Blob([buildM3u8(keyUrl)], { type: 'application/vnd.apple.mpegurl' }));
+        const hls = new window.Hls({
+          maxBufferLength: 12,
+          maxMaxBufferLength: 30,
+          startFragPrefetch: true,
+          lowLatencyMode: false,
+        });
+        hlsSet.add(hls);
+        box.replaceChildren(v);
+        hls.loadSource(m3u8Url);
+        hls.attachMedia(v);
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => { v.play().catch(() => {}); });
+        return v;
+      }
+      if (v.canPlayType('application/vnd.apple.mpegurl')) {
+        const m3u8 = buildM3u8('data:application/octet-stream;base64,' + entry.key);
+        v.src = 'data:application/vnd.apple.mpegurl;base64,' + btoa(unescape(encodeURIComponent(m3u8)));
+        box.replaceChildren(v);
+        v.play().catch(() => {});
+        return v;
+      }
+    }
+    // 兜底：非分片整文件解密播放
+    const raw = await dec(entry.id, onProgress);
+    v.src = URL.createObjectURL(new Blob([raw], { type: entry.mime || 'video/mp4' }));
+    box.replaceChildren(v);
+    v.play().catch(() => {});
+    return v;
+  }
 
   /* ---------- 大图查看 ---------- */
   const lb = $('#lb'), stage = $('#lb-stage'), cap = $('#lb-cap');
@@ -304,7 +360,7 @@
       f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true; f.title = t('player');
       box.replaceChildren(f);
     }));
-    // 自己的加密视频：点了才按需下载并显示实时百分比，不抢首屏图片带宽
+    // 自己的加密视频：3 秒分片边下边播，点开 1-2 秒即出画面
     $$('.video[data-video]', app).forEach((box) => {
       const btn = $('.play', box);
       btn.addEventListener('click', async () => {
@@ -314,13 +370,11 @@
         track('播放视频', { 视频: box.dataset.name || box.dataset.video.replace('media/', '') });
         const sp = $('.play span', box);
         const base = t('loading').replace(/[….]*$/, '');
-        sp.textContent = `${base} 1%`;
+        sp.textContent = t('loading');
         try {
-          const v = document.createElement('video');
-          Object.assign(v, { controls: true, autoplay: true, playsInline: true, disablePictureInPicture: true });
-          v.setAttribute('controlslist', 'nodownload noplaybackrate');
-          v.src = await url(box.dataset.video, (pct) => { sp.textContent = `${base} ${pct}%`; });
-          box.replaceChildren(v);
+          const entry = man.files[box.dataset.video];
+          if (!entry) throw new Error('missing');
+          await mountVideo(box, entry, (pct) => { sp.textContent = `${base} ${pct}%`; });
         } catch {
           btn.disabled = false;
           sp.textContent = lang === 'en' ? 'Retry' : '重试加载';
@@ -619,13 +673,19 @@
             pio.observe(frame);
           }
           b.addEventListener('click', async () => {
+            if (b.disabled) return;
+            b.disabled = true;
+            pauseOthers(null);
             track('播放视频', { 视频: g.group + ' · ' + it.caption });
-            $('span', b).textContent = t('decrypting');
-            const u = URL.createObjectURL(new Blob([await dec(it.id)], { type: it.mime }));
-            const v = document.createElement('video');
-            Object.assign(v, { src: u, controls: true, autoplay: true, playsInline: true, disablePictureInPicture: true });
-            v.setAttribute('controlslist', 'nodownload noplaybackrate');
-            frame.replaceChildren(v);
+            const sp = $('span', b);
+            const base = t('decrypting').replace(/[….]*$/, '');
+            sp.textContent = t('decrypting');
+            try {
+              await mountVideo(frame, it, (pct) => { sp.textContent = `${base} ${pct}%`; });
+            } catch {
+              b.disabled = false;
+              sp.textContent = lang === 'en' ? 'Retry' : '重试加载';
+            }
           });
         }
         grid.append(box);
