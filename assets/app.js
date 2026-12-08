@@ -155,17 +155,34 @@
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(meta.salt), iterations: meta.iter, hash: 'SHA-256' }, base,
       { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   }
-  async function dec(id) {
+  async function dec(id, onProgress) {
     const res = await fetch(`data/${id}.bin`, { cache: id === 'manifest' ? 'no-store' : 'force-cache' });
     if (!res.ok) throw new Error('missing');
-    const buf = new Uint8Array(await res.arrayBuffer());
+    let buf;
+    const total = Number(res.headers.get('content-length') || 0);
+    if (onProgress && total && res.body && res.body.getReader) {
+      const reader = res.body.getReader();
+      buf = new Uint8Array(total);
+      let loaded = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (loaded + value.length <= buf.length) buf.set(value, loaded);
+        else { const tmp = new Uint8Array(loaded + value.length); tmp.set(buf.subarray(0, loaded)); tmp.set(value, loaded); buf = tmp; }
+        loaded += value.length;
+        onProgress(Math.min(99, Math.round((loaded / total) * 100)));
+      }
+      if (loaded !== buf.length) buf = buf.subarray(0, loaded);
+    } else {
+      buf = new Uint8Array(await res.arrayBuffer());
+    }
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
   }
   // 页面里写的路径（img/xx.webp）→ 解密后的临时地址
-  function url(path) {
+  function url(path, onProgress) {
     if (!cache.has(path)) {
       const f = man.files[path];
-      cache.set(path, f ? dec(f.id).then((b) => URL.createObjectURL(new Blob([b], { type: f.mime }))) : Promise.reject(new Error(path)));
+      cache.set(path, f ? dec(f.id, onProgress).then((b) => URL.createObjectURL(new Blob([b], { type: f.mime }))) : Promise.reject(new Error(path)));
     }
     return cache.get(path);
   }
@@ -287,31 +304,40 @@
       f.allow = 'autoplay; fullscreen'; f.allowFullscreen = true; f.title = t('player');
       box.replaceChildren(f);
     }));
-    // 自己的加密视频：点了才解密
-    $$('.video[data-video]', app).forEach((box) => $('.play', box).addEventListener('click', async () => {
-      pauseOthers(null);
-      track('播放视频', { 视频: box.dataset.name || box.dataset.video.replace('media/', '') });
-      const sp = $('.play span', box); sp.textContent = t('loading');
-      const v = document.createElement('video');
-      Object.assign(v, { controls: true, autoplay: true, playsInline: true, disablePictureInPicture: true });
-      v.setAttribute('controlslist', 'nodownload noplaybackrate');
-      v.src = await url(box.dataset.video);
-      box.replaceChildren(v);
-    }));
+    // 自己的加密视频：点了才按需下载并显示实时百分比，不抢首屏图片带宽
+    $$('.video[data-video]', app).forEach((box) => {
+      const btn = $('.play', box);
+      btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        pauseOthers(null);
+        track('播放视频', { 视频: box.dataset.name || box.dataset.video.replace('media/', '') });
+        const sp = $('.play span', box);
+        const base = t('loading').replace(/[….]*$/, '');
+        sp.textContent = `${base} 1%`;
+        try {
+          const v = document.createElement('video');
+          Object.assign(v, { controls: true, autoplay: true, playsInline: true, disablePictureInPicture: true });
+          v.setAttribute('controlslist', 'nodownload noplaybackrate');
+          v.src = await url(box.dataset.video, (pct) => { sp.textContent = `${base} ${pct}%`; });
+          box.replaceChildren(v);
+        } catch {
+          btn.disabled = false;
+          sp.textContent = lang === 'en' ? 'Retry' : '重试加载';
+        }
+      });
+    });
 
     // 原创音乐：一个播放器同时管「音乐区的试听」和「角落的随机播放 + 浮动歌词」
     initPlayer(app);
 
-    // 后台预加载：先下试听音频，再按顺序悄悄预载前两支代表作；手机开了「省流量」就不预加载。
+    // 后台只轻载小体积试听音频（不预下载大视频，避免抢占首屏图片和用户主动点播的带宽）
     const saveData = navigator.connection && navigator.connection.saveData;
     if (!saveData) {
-      const media = [
-        ...$$('.track[data-audio]', app).map((l) => l.dataset.audio),
-        ...$$('.video[data-video]', app).slice(0, 2).map((b) => b.dataset.video),
-      ];
+      const audios = $$('.track[data-audio]', app).map((l) => l.dataset.audio);
       setTimeout(async () => {
-        for (const p of media) { try { await url(p); } catch {} }
-      }, 1500);
+        for (const p of audios) { try { await url(p); } catch {} }
+      }, 4000);
     }
 
     // 首屏封面渐变联播（4 张无水印代表作自动轮播 + 左右键/圆点切换 + 介绍文字渐变）
