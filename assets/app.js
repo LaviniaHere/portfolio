@@ -19,7 +19,16 @@
       fab: '随机听一首', fabAria: '随机播放一首我的歌', nowPlaying: '正在播放', close: '收起播放器',
       play: '播放', pause: '暂停', next: '换一首', mark: 'Lavinia · 仅供作品展示',
       g: {
-        y2k: ['Y2K 复古少女卧室 · 房间全景 Cycles 渲染', '复古 CRT 书桌与夜景窗主视角', '书桌正面：透明 CD 机与键鼠细节', '门口反打：衣柜、全身镜与照片墙', '床头星灯与毛绒泰迪熊近景'],
+        y2k: [
+          'Y2K 复古少女卧室 · 室内高角度全景 Cycles 渲染',
+          '书桌正面：复古 CRT 电脑、粉色键盘与夜景窗',
+          '书桌与黑胶唱片海报墙斜角全景',
+          '窗边回看：衣柜、星灯全身镜与床铺反打',
+          '床铺与西窗城市夜景氛围',
+          '床头毛绒玩偶与复古掌机细节',
+          '复古磁带收音机、灯串与桌面特写',
+          '旁轴胶片相机、镭射 CD 与耳机材质微距',
+        ],
         echo: ['STARLINE ECHO · 横版主视觉海报 A', 'STARLINE ECHO · 横版舱体海报 B', 'STARLINE ECHO · 竖版主海报 A', 'STARLINE ECHO · 竖版液态金属海报 B', 'STARLINE ECHO · 全系列版式总览'],
         snow: ['月下雪兔 · 全配列总览', '雪兔个性键元素', '8 种空格键方案'],
         lumina: ['LuminaOS 2.03 · 像素偶像桌面样机'], album: ['专辑《Things That Stay》封面'], sprite: ['粉蓝小精灵'],
@@ -39,7 +48,16 @@
       fab: 'Play a song', fabAria: 'Play a random song of mine', nowPlaying: 'Now playing', close: 'Close player',
       play: 'Play', pause: 'Pause', next: 'Next song', mark: 'Lavinia · For portfolio review only',
       g: {
-        y2k: ['Y2K Retro Bedroom · Full room Cycles render', 'Retro CRT desk & night window hero view', 'Desk front: clear CD player & custom peripherals', 'Reverse angle: wardrobe, mirror & photo wall', 'Bedside star lights & plush teddy close-up'],
+        y2k: [
+          'Y2K Retro Bedroom · High-angle full room Cycles render',
+          'Desk front: retro CRT monitor, pink keyboard & city night view',
+          'Angled view across the desk and vinyl record wall',
+          'Window reverse angle: wardrobe, star-lit mirror & bed',
+          'Bedside and west window night atmosphere',
+          'Plush rabbit, teddy bear & retro handhelds close-up',
+          'Vintage cassette radio, fairy lights & desk details',
+          'Rangefinder film camera, iridescent CD & headphones macro',
+        ],
         echo: ['STARLINE ECHO · Horizontal key visual A', 'STARLINE ECHO · Horizontal cabin visual B', 'STARLINE ECHO · Vertical poster A', 'STARLINE ECHO · Vertical liquid-metal poster B', 'STARLINE ECHO · Full series layout sheet'],
         snow: ['Snow Rabbit · full keycap set', 'Snow-rabbit novelty keys', '8 spacebar options'],
         lumina: ['LuminaOS 2.03 · pixel idol desktop prototype'], album: ['Things That Stay album cover'], sprite: ['Pink & Blue Sprites'],
@@ -469,7 +487,7 @@
       ph.addEventListener('click', () => openLB([{ path: $('img', ph).dataset.src, caption: $('img', ph).alt }]));
     });
     const G = {
-      y2k: ['y2k-wide', 'y2k-hero', 'y2k-desk', 'y2k-rev', 'y2k-plush'],
+      y2k: ['y2k-wide', 'y2k-desk', 'y2k-wall', 'y2k-rev', 'y2k-bed', 'y2k-plush', 'y2k-crt', 'y2k-cam'],
       echo: ['echo-1', 'echo-2', 'echo-3', 'echo-4', 'echo-5'],
       snow: ['snow-full', 'snow-stick', 'snow-space'],
       lumina: ['lumina'], album: ['album'], sprite: ['sprite'],
