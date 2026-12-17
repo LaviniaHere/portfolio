@@ -408,3 +408,10 @@ html[lang="en"] .vg-head h3 { font-size: 29px; line-height: 1.2; }
   .foot { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } .rev { opacity: 1; transform: none; } }
+
+#dcl .play { place-items: end start; }
+#dcl .play img { opacity: 1; }
+#dcl .play span { margin: clamp(14px, 2vw, 26px); }
+@media (max-width: 600px) {
+  #dcl .play span { font-size: 13px; padding: 8px 16px; gap: 8px; }
+}

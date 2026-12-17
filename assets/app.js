@@ -175,7 +175,24 @@
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(meta.salt), iterations: meta.iter, hash: 'SHA-256' }, base,
       { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   }
+  // Only prefetch encrypted files. Use a response only if its ID matches the unlocked manifest.
+  const early = new Map();
+  function warmStart() {
+    const hints = document.querySelector('meta[name="initial-files"]');
+    if (!hints || navigator.connection?.saveData) return;
+    const [zh, en, hero, dcl] = hints.content.split(',');
+    for (const id of [lang === 'en' ? en : zh, location.hash === '#dcl' ? dcl : hero]) {
+      if (!/^[a-f0-9]{16}$/.test(id) || early.has(id)) continue;
+      early.set(id, fetch('data/' + id + '.bin', {cache: 'force-cache'})
+        .then(r => r.ok ? r : null).catch(() => null));
+    }
+  }
   async function dec(id, onProgress, pending) {
+    if (early.has(id)) {
+      const job = early.get(id);
+      early.delete(id);
+      pending = await job;
+    }
     const res = await (pending || fetch(`data/${id}.bin`, { cache: id === 'manifest' ? 'no-store' : 'force-cache' }));
     if (!res.ok) throw new Error('missing');
     let buf;
@@ -743,6 +760,7 @@
     msg.textContent = fromLink ? t('opening') : t('checking');
     try {
       const pending = fetch('data/manifest.bin', {cache:'no-store'}).catch(() => null);
+      warmStart();
       key = await deriveKey(pw);
       man = JSON.parse(new TextDecoder().decode(await dec('manifest', null, await pending)));
       await renderApp(false);
