@@ -175,8 +175,8 @@
     return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(meta.salt), iterations: meta.iter, hash: 'SHA-256' }, base,
       { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   }
-  async function dec(id, onProgress) {
-    const res = await fetch(`data/${id}.bin`, { cache: id === 'manifest' ? 'no-store' : 'force-cache' });
+  async function dec(id, onProgress, pending) {
+    const res = await (pending || fetch(`data/${id}.bin`, { cache: id === 'manifest' ? 'no-store' : 'force-cache' }));
     if (!res.ok) throw new Error('missing');
     let buf;
     const total = Number(res.headers.get('content-length') || 0);
@@ -204,7 +204,9 @@
       const f = man.files[path];
       cache.set(path, f ? dec(f.id, onProgress).then((b) => URL.createObjectURL(new Blob([b], { type: f.mime }))) : Promise.reject(new Error(path)));
     }
-    return cache.get(path);
+    const pending = cache.get(path);
+    pending.catch(() => { if (cache.get(path) === pending) cache.delete(path); });
+    return pending;
   }
 
   /* ---------- 防盗 ---------- */
@@ -222,6 +224,18 @@
   document.addEventListener('play', (e) => pauseOthers(e.target), true);
 
   // 加密视频播放器：优先使用 3 秒 AES-128 HLS 分片边下边播（1-2 秒开播），兼容桌面/安卓/iOS Safari
+  let hlsReady;
+  function loadHls() {
+    if (window.Hls) return Promise.resolve();
+    if (!hlsReady) hlsReady = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'assets/hls.min.js';
+      script.onload = resolve;
+      script.onerror = () => { hlsReady = null; script.remove(); reject(new Error('HLS')); };
+      document.head.append(script);
+    });
+    return hlsReady;
+  }
   async function mountVideo(box, entry, onProgress) {
     const v = document.createElement('video');
     Object.assign(v, { controls: true, autoplay: true, playsInline: true, disablePictureInPicture: true });
@@ -242,6 +256,9 @@
         lines.push('#EXT-X-ENDLIST');
         return lines.join('\n');
       };
+      if (!v.canPlayType('application/vnd.apple.mpegurl') || window.MediaSource) {
+        try { await loadHls(); } catch (e) { if (!v.canPlayType('application/vnd.apple.mpegurl')) throw e; }
+      }
       if (window.Hls && window.Hls.isSupported()) {
         const keyUrl = URL.createObjectURL(new Blob([b64(entry.key)], { type: 'application/octet-stream' }));
         const m3u8Url = URL.createObjectURL(new Blob([buildM3u8(keyUrl)], { type: 'application/vnd.apple.mpegurl' }));
@@ -332,8 +349,8 @@
       if (!en.isIntersecting) return;
       io.unobserve(en.target);
       url(en.target.dataset.src).then((u) => { en.target.src = u; }).catch(() => {});
-    }), { rootMargin: '800px 0px' });
-    $$('img[data-src]', app).forEach((im) => io.observe(im));
+    }), { rootMargin: '220px 0px' });
+    $$('img[data-src]:not(.hs-img)', app).forEach((im) => io.observe(im));
 
     // 导航
     const nav = $('.nav', app);
@@ -403,15 +420,6 @@
     // 原创音乐：一个播放器同时管「音乐区的试听」和「角落的随机播放 + 浮动歌词」
     initPlayer(app);
 
-    // 后台只轻载小体积试听音频（不预下载大视频，避免抢占首屏图片和用户主动点播的带宽）
-    const saveData = navigator.connection && navigator.connection.saveData;
-    if (!saveData) {
-      const audios = $$('.track[data-audio]', app).map((l) => l.dataset.audio);
-      setTimeout(async () => {
-        for (const p of audios) { try { await url(p); } catch {} }
-      }, 4000);
-    }
-
     // 首屏封面渐变联播（4 张无水印代表作自动轮播 + 左右键/圆点切换 + 介绍文字渐变）
     if (window._lvHeroTimer) { clearInterval(window._lvHeroTimer); window._lvHeroTimer = null; }
     const hs = $('.hero-slider', app);
@@ -420,11 +428,26 @@
       const dots = $$('.hs-dots button', hs);
       const capEl = $('.hs-cap', hs);
       let hi = 0, capTimer = null;
-      // 立即预解密全部 4 张封面图，确保第一次轮播就丝滑渐变不白屏
-      imgs.forEach((im) => { url(im.dataset.src).then((u) => { im.src = u; }).catch(() => {}); });
-      const go = (nextIdx) => {
+      let request = 0;
+      const prepare = async (i) => {
+        const im = imgs[i];
+        if (!im.src) im.src = await url(im.dataset.src);
+        await im.decode();
+      };
+      const queueNext = () => {
+        if (navigator.connection?.saveData) return;
+        setTimeout(() => {
+          if (hs.isConnected && !document.hidden) prepare((hi + 1) % imgs.length).catch(() => {});
+        }, 1600);
+      };
+      prepare(0).then(queueNext).catch(() => {});
+      const go = async (nextIdx) => {
+        const ticket = ++request;
         const ni = (nextIdx + imgs.length) % imgs.length;
-        if (ni === hi) return;
+        if (ni === hi || document.hidden) return;
+        try { await prepare(ni); } catch { return; }
+        if (ticket !== request || !hs.isConnected) return;
+        queueNext();
         imgs[hi].classList.remove('active');
         dots[hi].classList.remove('active');
         dots[hi].setAttribute('aria-selected', 'false');
@@ -719,8 +742,9 @@
     btn.disabled = true;
     msg.textContent = fromLink ? t('opening') : t('checking');
     try {
+      const pending = fetch('data/manifest.bin', {cache:'no-store'}).catch(() => null);
       key = await deriveKey(pw);
-      man = JSON.parse(new TextDecoder().decode(await dec('manifest')));
+      man = JSON.parse(new TextDecoder().decode(await dec('manifest', null, await pending)));
       await renderApp(false);
       $('#gate').hidden = true;
       $('#app').hidden = false;
